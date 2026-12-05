@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apuntes de Sistemas Operativos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="top-bar">
+    <span>MATERIA: SISTEMAS OPERATIVOS // ACTIVIDAD FINAL</span>
+    <span>BASE BIBLIOGRÁFICA: A. S. TANENBAUM (3.ª ED.)</span>
+  </div>
+
+  <div class="layout">
+    <aside class="toc" aria-label="Contenido del documento">
+      <p>Contenido</p>
+      <ol>
+        <li><a href="#intro"><span>00</span> Introducción</a></li>
+        <li><a href="#procesador"><span>01</span> Procesador</a></li>
+        <li><a href="#memoria"><span>02</span> Memoria</a></li>
+        <li><a href="#entrada-salida"><span>03</span> Entrada / Salida</a></li>
+        <li><a href="#seguridad"><span>04</span> Monitoreo y Seguridad</a></li>
+      </ol>
+    </aside>
+
+    <article>
+      <header class="doc-header" id="intro">
+        <div class="kicker">COMPENDIO DE UNIDADES DEL CURSO</div>
+        <h1>Arquitectura y Gestión de los Sistemas Operativos</h1>
+        <p class="lead">
+          Documento de consulta sobre la administración de recursos de hardware y las abstracciones
+          fundamentales que ofrece un sistema operativo moderno.
+        </p>
+      </header>
+
+      <div class="callout">
+        <strong>Doble perspectiva del Sistema Operativo</strong>
+        De arriba hacia abajo funciona como una <em>máquina extendida</em> que oculta la complejidad del
+        hardware mediante abstracciones (procesos, espacios de direcciones y archivos). De abajo hacia arriba
+        actúa como <em>administrador de recursos</em>, multiplexando CPU, memoria y periféricos en el tiempo
+        y en el espacio.
+      </div>
+
+      <section class="chapter" id="procesador">
+        <div class="chapter-tag">UNIDAD 01 // EJECUCIÓN Y CONCURRENCIA</div>
+        <h2>1. Procesador</h2>
+        <p>
+          La CPU ejecuta el ciclo básico de obtener, decodificar y ejecutar instrucciones almacenadas en memoria.
+          Para evitar que un programa de usuario tome el control total de la máquina, el procesador distingue entre
+          <strong>modo kernel</strong> (acceso completo al hardware) y <strong>modo usuario</strong> (instrucciones
+          restringidas), realizando la transición mediante llamadas al sistema (<code>TRAP</code>) o interrupciones.
+        </p>
+
+        <h3>Procesos e Hilos</h3>
+        <ul class="clean-list">
+          <li>
+            <strong>Proceso:</strong> Es un programa en ejecución junto con su contador de programa (PC),
+            apuntador de pila (SP), registros y espacio de direcciones. Transita entre tres estados básicos:
+            <em>en ejecución</em>, <em>listo</em> y <em>bloqueado</em>.
+          </li>
+          <li>
+            <strong>Tabla de procesos (PCB):</strong> Arreglo de estructuras en el kernel donde se respalda el
+            estado completo de cada proceso durante un cambio de contexto.
+          </li>
+          <li>
+            <strong>Hilos (Threads):</strong> Unidades ligeras de ejecución dentro de un mismo proceso. Comparten
+            el espacio de direcciones y los archivos abiertos, pero conservan su propia pila y registros,
+            lo que acelera su creación y permite paralelismo real en procesadores <strong>multinúcleo</strong>.
+          </li>
+        </ul>
+
+        <h3>Planificación y Sincronización</h3>
+        <p>
+          El <strong>planificador</strong> decide qué proceso o hilo ocupa la CPU y durante cuánto tiempo, usando
+          políticas como FIFO, Ronda Robin (<em>Round Robin</em>), colas de prioridad o planificación en tiempo real.
+          Cuando varios procesos cooperan, el sistema recurre a semáforos, <em>mutexes</em> y monitores para proteger
+          regiones críticas y prevenir condiciones de carrera o interbloqueos (<em>deadlocks</em>).
+        </p>
+      </section>
+
+      <section class="chapter" id="memoria">
+        <div class="chapter-tag">UNIDAD 02 // ALMACENAMIENTO Y DIRECCIONAMIENTO</div>
+        <h2>2. Memoria</h2>
+        <p>
+          Dado que ninguna tecnología ofrece simultáneamente velocidad máxima, gran capacidad y bajo costo,
+          el sistema organiza el almacenamiento en una jerarquía escalonada:
+        </p>
+
+        <pre class="diagram">NIVEL                TIEMPO TÍPICO       CAPACIDAD TÍPICA
+──────────────────────────────────────────────────────────
+Registros de CPU          ~1 ns              < 1 KB
+Memoria Caché (L1/L2)     ~2 ns              Varias MB
+Memoria Principal (RAM)  ~10 ns              GB
+Disco Magnético / SSD    ~10 ms              Cientos GB - TB
+Cinta Magnética         ~100 s               Respaldo masivo</pre>
+
+        <h3>Espacios de Direcciones y Memoria Virtual</h3>
+        <ul class="clean-list">
+          <li>
+            <strong>Aislamiento por hardware:</strong> Cada proceso dispone de un espacio de direcciones privado
+            (segmentos de texto, datos y pila). La <strong>MMU</strong> (Unidad de Administración de Memoria) traduce
+            direcciones virtuales a físicas e impide accesos no autorizados.
+          </li>
+          <li>
+            <strong>Paginación:</strong> Divide el espacio de direcciones en <em>páginas</em> de tamaño fijo y la
+            RAM en <em>marcos de página</em>. Si un proceso solicita una página que reside en disco, ocurre un
+            <em>fallo de página</em> y el sistema operativo la carga sin detener a los demás procesos.
+          </li>
+          <li>
+            <strong>Reemplazo de páginas:</strong> Cuando la memoria física se llena, algoritmos como FIFO,
+            Segunda Oportunidad, Reloj, LRU o Conjunto de Trabajo (<em>Working Set</em>) eligen qué página desalojar.
+          </li>
+        </ul>
+      </section>
+      <section class="chapter" id="entrada-salida">
+        <div class="chapter-tag">UNIDAD 03 // PERIFÉRICOS Y CONTROLADORES</div>
+        <h2>3. Entrada / Salida (E/S)</h2>
+        <p>
+          Los dispositivos de E/S se dividen en dos componentes: el dispositivo físico y su
+          <strong>controlador electrónico</strong>, el cual expone registros de estado, control y datos al sistema
+          operativo a través de buses (PCI Express, USB, SCSI, SATA).
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Técnica de E/S</th>
+              <th>Mecanismo</th>
+              <th>Eficiencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>E/S Programada</strong></td>
+              <td>La CPU sondea continuamente el bit de estado del controlador (espera ocupada) hasta completar la transferencia.</td>
+              <td>Baja: bloquea la CPU en tareas lentas.</td>
+            </tr>
+            <tr>
+              <td><strong>E/S por Interrupciones</strong></td>
+              <td>El controlador envía una señal al terminar; la CPU suspende el proceso actual y salta al vector de interrupción.</td>
+              <td>Media-alta: aprovecha la CPU en otros procesos.</td>
+            </tr>
+            <tr>
+              <td><strong>DMA (Acceso Directo a Memoria)</strong></td>
+              <td>Un chip dedicado transfiere bloques completos entre dispositivo y RAM, generando una sola interrupción al final.</td>
+              <td>Alta: libera a la CPU de mover byte por byte.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Capas del Software de E/S</h3>
+        <p>
+          El software de E/S se estructura en cuatro niveles: <strong>manejadores de interrupciones</strong>,
+          <strong>drivers de dispositivos</strong> (específicos para cada hardware en modo kernel),
+          <strong>software independiente del dispositivo</strong> (manejo de errores, búferes y nombres uniformes) y
+          <strong>software en espacio de usuario</strong> (bibliotecas y colas de <em>spooling</em>).
+        </p>
+      </section>
+      <section class="chapter" id="seguridad">
+        <div class="chapter-tag">UNIDAD 04 // CONTROL, AUDITORÍA Y PROTECCIÓN</div>
+        <h2>4. Monitoreo y Seguridad</h2>
+        <p>
+          Administrar un sistema multiusuario requiere tanto supervisar el rendimiento y estado de los recursos
+          como proteger la confidencialidad, integridad y disponibilidad de la información.
+        </p>
+
+        <h3>Monitoreo de Recursos y Eventos</h3>
+        <ul class="clean-list">
+          <li>
+            <strong>Contabilidad y estado de procesos:</strong> Registro de tiempo de CPU consumido, uso de
+            memoria, fallos de página y actividad de E/S por proceso (consultable mediante utilidades como
+            <code>ps</code>, <code>top</code> o monitores del sistema).
+          </li>
+          <li>
+            <strong>Bitácoras del sistema (Logs):</strong> Auditoría de inicios de sesión, errores de hardware,
+            llamadas críticas y alertas de seguridad para detectar fallos o intrusiones.
+          </li>
+        </ul>
+
+        <h3>Protección, Amenazas y Defensas</h3>
+        <ul class="clean-list">
+          <li>
+            <strong>Control de acceso:</strong> Identificación mediante UID/GID, dominios de protección, permisos
+            <code>rwx</code> en sistemas UNIX, Listas de Control de Acceso (ACL) y capacidades.
+          </li>
+          <li>
+            <strong>Autenticación:</strong> Verificación de identidad mediante contraseñas cifradas con <em>salt</em>,
+            objetos físicos (tokens/tarjetas inteligentes) o rasgos biométricos.
+          </li>
+          <li>
+            <strong>Riesgos principales:</strong> Explotación de errores en código (desbordamiento de búfer,
+            inyección y escalada de privilegios), ataques internos (bombas lógicas, puertas traseras) y
+            <em>malware</em> (troyanos, virus, gusanos, <em>spyware</em> y <em>rootkits</em>).
+          </li>
+          <li>
+            <strong>Defensas del sistema:</strong> Criptografía simétrica y de clave pública, firmas digitales,
+            <em>firewalls</em>, detección de intrusos y aislamiento mediante <em>sandboxing</em> o máquinas virtuales.
+          </li>
+        </ul>
+      </section>
+
+      <footer>
+        <div>
+          <strong>Equipo de trabajo </strong><br />
+          IAN ALDHAIR FLORES RODRIGUEZ · MELINA ROSALES CONTRERAS · DULCE MARIA GUERRERO CAMPOS
+          JUAN CARLOS ROSAS CHACON · OSWALDO JAVIER CRUZ CAMPOS
+        </div>
+        <div>
+          Ref.: Tanenbaum, A. S. (2009). <em>Sistemas operativos modernos</em> (3.ª ed.). Pearson.
+        </div>
+      </footer>
+    </article>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
